@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Electrostatics Diagnostic | MDCAT 2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: #f0f4f8; 
+            overflow-x: hidden;
+            color: #1e293b;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .page-transition { animation: fadeIn 0.5s ease-out forwards; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Fast Tap Optimization */
+        .fast-tap {
+            touch-action: manipulation;
+        }
+
+        input[type="radio"]:checked + label {
+            border-color: #2563eb; 
+            background-color: #eff6ff; 
+        }
+        input[type="radio"]:checked + label .opt-letter {
+            background-color: #2563eb; 
+            color: white;
+            border-color: #2563eb;
+        }
+        
+        .correct-ans {
+            border-color: #10b981 !important; 
+            background-color: #ecfdf5 !important; 
+            color: #065f46 !important;
+        }
+        .correct-ans .opt-letter {
+            background-color: #10b981 !important;
+            color: white !important;
+            border-color: #10b981 !important;
+        }
+        
+        .wrong-ans {
+            border-color: #ef4444 !important; 
+            background-color: #fef2f2 !important; 
+            color: #991b1b !important;
+        }
+        .wrong-ans .opt-letter {
+            background-color: #ef4444 !important;
+            color: white !important;
+            border-color: #ef4444 !important;
+        }
+
+        @keyframes pulseRed {
+            0%, 100% { background-color: #fef2f2; color: #b91c1c; }
+            50% { background-color: #fee2e2; color: #991b1b; }
+        }
+        .timer-warning {
+            animation: pulseRed 1s infinite;
+            border-color: #ef4444 !important;
+        }
+
+        .slo-bar-bg { background-color: #e2e8f0; border-radius: 9999px; height: 8px; width: 100%; overflow: hidden; }
+        .slo-bar-fill { height: 100%; transition: width 1s ease-in-out; }
+        .progress-bar-fill { transition: width 0.3s ease-in-out; }
+        
+        /* Padding for safe areas on mobile devices */
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center">
+
+    <!-- Screen 1: Access Gate -->
+    <div id="gate-screen" class="min-h-screen w-full flex items-center justify-center p-4 md:p-6 page-transition">
+        <div class="max-w-md w-full bg-white rounded-[2rem] md:rounded-[2.5rem] shadow-2xl p-6 md:p-10 text-center border border-blue-100">
+            <div class="select-none">
+                <h1 class="text-3xl md:text-4xl font-extrabold text-blue-700 mb-1 tracking-tighter">EXAMIFY.PK</h1>
+                <div class="h-1 w-12 bg-blue-600 mx-auto rounded-full mb-4"></div>
+            </div>
+            <h2 class="text-base md:text-lg font-bold text-slate-700 mb-8 uppercase tracking-widest">MDCAT JUNOON BATCH</h2>
+            
+            <div class="space-y-5 md:space-y-6">
+                <div class="relative">
+                    <input type="text" id="access-code" placeholder="ENTER JUNOON CODE" 
+                           class="w-full px-4 py-4 md:px-6 md:py-5 rounded-xl md:rounded-2xl bg-slate-50 border-2 border-transparent focus:border-blue-500 focus:bg-white focus:outline-none text-center text-lg md:text-xl font-black uppercase tracking-[0.2em] transition-all">
+                </div>
+                
+                <button onclick="unlockContent()" 
+                        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-4 md:py-5 rounded-xl md:rounded-2xl shadow-xl shadow-blue-200 transform active:scale-95 transition-all text-base md:text-lg flex items-center justify-center gap-2">
+                    <span>START DIAGNOSTIC</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+                
+                <p id="error-msg" class="text-red-500 font-bold text-sm hidden">Invalid Access Code! Contact Admin</p>
+            </div>
+
+            <p class="mt-8 md:mt-10 text-slate-400 text-[10px] md:text-xs font-semibold uppercase tracking-widest">CH 8: ELECTROSTATICS • 27 MCQs</p>
+        </div>
+    </div>
+
+    <!-- Screen 2: App Container -->
+    <div id="main-app" class="hidden w-full max-w-5xl mx-auto px-0 md:px-8 py-0 md:py-8 flex-col flex-grow page-transition relative pb-28 md:pb-0">
+        
+        <!-- Mobile Optimized Sticky Header -->
+        <header class="sticky top-0 md:top-4 z-40 bg-white/95 backdrop-blur-md shadow-sm md:shadow-md border-b md:border border-blue-100 md:rounded-[2rem] p-3 md:p-6 w-full flex flex-col gap-2 md:flex-row md:justify-between transition-all mb-6 md:mb-8">
+            <div class="flex justify-between items-center w-full md:w-auto">
+                <div class="text-left cursor-pointer select-none flex-shrink-0" id="header-logo">
+                    <h1 class="text-xl md:text-3xl font-extrabold text-blue-700 tracking-tighter hover:scale-105 transition-transform origin-left">EXAMIFY.PK</h1>
+                    <p class="text-[8px] md:text-xs font-bold text-blue-400 uppercase tracking-widest hidden md:block">MDCAT 2026 PREP</p>
+                </div>
+                
+                <!-- Timer Display -->
+                <div id="timer-container" class="bg-red-50 border border-red-200 text-red-700 text-sm md:text-lg font-black rounded-lg md:rounded-xl px-3 py-1.5 md:px-5 md:py-3 shadow-inner flex items-center gap-1.5 md:gap-2">
+                    <i class="fa-solid fa-clock"></i> <span id="timer-display">27:00</span>
+                </div>
+
+                <!-- Desktop Score Display -->
+                <div id="score-display" class="hidden md:hidden bg-white px-6 py-2 rounded-xl border-2 border-blue-600 items-center gap-4 justify-center shadow-md">
+                    <div class="text-right">
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Diagnostic Score</p>
+                        <p class="text-xl font-black text-blue-700"><span id="score-value">0</span> / 27</p>
+                    </div>
+                    <div class="h-10 w-10 bg-blue-600 text-white rounded-full flex items-center justify-center text-xl shadow-inner flex-shrink-0">
+                        <i class="fa-solid fa-check"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Attempted Progress Bar -->
+            <div id="progress-container" class="bg-blue-50 border border-blue-100 rounded-lg md:rounded-xl px-3 py-1.5 md:px-3 md:py-2 shadow-inner w-full md:w-64 flex flex-col justify-center">
+                <div class="flex justify-between items-center mb-1 w-full gap-4">
+                    <span class="text-[9px] md:text-[10px] font-black text-blue-600 uppercase tracking-widest">Attempted</span>
+                    <span class="text-[10px] md:text-xs font-black text-blue-800"><span id="attempted-count">0</span> / 27</span>
+                </div>
+                <div class="w-full bg-blue-200/50 rounded-full h-1.5 md:h-2">
+                    <div id="live-progress-bar" class="bg-blue-600 h-1.5 md:h-2 rounded-full progress-bar-fill" style="width: 0%"></div>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-grow flex flex-col w-full px-3 md:px-0">
+            <div class="mb-5 md:mb-8 px-3 md:px-4 border-l-4 border-blue-600">
+                <h2 class="text-lg md:text-2xl font-black text-slate-800 uppercase tracking-tight">Diagnostic Test: Electrostatics</h2>
+                <p class="text-slate-500 text-[10px] md:text-sm font-semibold mt-1 md:mt-2">
+                    <i class="fa-solid fa-bolt text-blue-500 mr-1 md:mr-1.5"></i>Complete this 27-MCQ test to identify weak areas. Results must be shared to unlock the next lecture.
+                </p>
+            </div>
+
+            <!-- SLO Report (Hidden until submit) -->
+            <div id="slo-report-container" class="hidden mb-8 md:mb-12 bg-white rounded-[1.25rem] md:rounded-[2rem] border md:border-2 border-slate-200 shadow-lg md:shadow-xl p-4 md:p-8 page-transition">
+                <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3 md:gap-4 mb-4 md:mb-6 border-b border-slate-100 pb-4 md:pb-5">
+                    <div class="flex items-center gap-3 md:gap-4">
+                        <div class="w-10 h-10 md:w-12 md:h-12 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xl md:text-2xl shadow-inner shrink-0">
+                            <i class="fa-solid fa-chart-pie"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-lg md:text-2xl font-black text-slate-800 tracking-tight">Physics SLO Calibrator</h2>
+                            <p class="text-slate-500 text-[10px] md:text-sm font-medium mt-0.5 md:mt-1">Detailed performance analysis across Electrostatics objectives.</p>
+                        </div>
+                    </div>
+                    <button onclick="document.getElementById('questions-container').scrollIntoView({behavior: 'smooth'})" class="px-4 py-2 md:px-5 md:py-2.5 bg-slate-100 hover:bg-blue-50 text-blue-600 font-bold rounded-lg md:rounded-xl transition-colors flex items-center justify-center gap-2 text-xs md:text-sm whitespace-nowrap active:scale-95">
+                        Review Answers <i class="fa-solid fa-arrow-down"></i>
+                    </button>
+                </div>
+                <div id="slo-list" class="space-y-3 md:space-y-6">
+                    <!-- SLO results injected via JS -->
+                </div>
+            </div>
+
+            <!-- Questions Container -->
+            <div id="questions-container" class="space-y-4 md:space-y-6"></div>
+
+            <!-- Desktop Action Buttons -->
+            <div class="hidden md:flex mt-12 pt-8 border-t-2 border-blue-100 flex-row justify-between items-center gap-4" id="desktop-actions">
+                <button id="submit-btn" class="px-10 py-4 w-full bg-blue-600 text-white font-extrabold rounded-2xl shadow-lg shadow-blue-200 hover:bg-blue-700 active:scale-95 transition-all flex items-center justify-center gap-3 text-lg">
+                    <i class="fa-solid fa-clipboard-check text-xl"></i> SUBMIT DIAGNOSTIC
+                </button>
+                
+                <!-- Post Submit Action Buttons -->
+                <div id="post-submit-actions" class="hidden w-full flex-row gap-4">
+                    <button onclick="shareResultsWhatsApp()" class="flex-1 px-8 py-4 bg-green-500 text-white font-extrabold rounded-2xl shadow-lg shadow-green-200 hover:bg-green-600 active:scale-95 transition-all flex items-center justify-center gap-3 text-lg">
+                        <i class="fa-brands fa-whatsapp text-2xl"></i> SHARE RESULTS
+                    </button>
+                    <button onclick="proceedToLecture()" class="flex-1 px-8 py-4 bg-blue-600 text-white font-extrabold rounded-2xl shadow-lg shadow-blue-200 hover:bg-blue-700 active:scale-95 transition-all flex items-center justify-center gap-3 text-lg">
+                        <i class="fa-solid fa-play text-xl"></i> PROCEED TO LECTURE
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <footer class="mt-10 md:mt-16 mb-4 md:mb-8 py-6 md:py-8 text-center border-t border-slate-200">
+            <p class="text-[10px] md:text-xs font-bold text-slate-400 tracking-[0.2em]">© EXAMIFY.PK - MDCAT PREP <span id="current-year"></span></p>
+        </footer>
+    </div>
+
+    <!-- Mobile Bottom Action Bar -->
+    <div id="mobile-action-bar" class="md:hidden fixed bottom-0 left-0 w-full bg-white/95 backdrop-blur-md border-t border-slate-200 p-4 z-50 shadow-[0_-5px_15px_-3px_rgba(0,0,0,0.08)] pb-safe transition-transform duration-300 transform translate-y-full">
+        <!-- Pre-submit state -->
+        <div id="mobile-progress-state" class="flex justify-between items-center w-full">
+            <div class="text-left flex flex-col">
+                <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Questions</span>
+                <span class="text-sm font-black text-slate-800"><span id="mobile-attempted-count">0</span> / 27</span>
+            </div>
+            <button id="mobile-submit-btn" class="px-6 py-2.5 bg-blue-600 text-white font-extrabold rounded-xl shadow-md shadow-blue-200 active:scale-95 transition-all text-sm flex items-center gap-2">
+                <i class="fa-solid fa-clipboard-check"></i> SUBMIT
+            </button>
+        </div>
+        <!-- Post-submit state -->
+        <div id="mobile-result-state" class="hidden flex-col justify-center items-center w-full gap-3">
+            <div class="flex justify-between items-center w-full">
+                <div class="text-left flex items-center gap-3">
+                    <div class="h-9 w-9 bg-blue-600 text-white rounded-full flex items-center justify-center text-lg shadow-inner">
+                        <i class="fa-solid fa-check"></i>
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Score</span>
+                        <span class="text-base font-black text-blue-700"><span id="mobile-score-value">0</span> / 27</span>
+                    </div>
+                </div>
+            </div>
+            <div class="flex w-full gap-2">
+                <button onclick="shareResultsWhatsApp()" class="flex-1 py-3 bg-green-500 text-white font-extrabold rounded-xl shadow-md shadow-green-200 active:scale-95 transition-all text-sm flex justify-center items-center gap-2">
+                    <i class="fa-brands fa-whatsapp text-lg"></i> SHARE
+                </button>
+                <button onclick="proceedToLecture()" class="flex-1 py-3 bg-blue-600 text-white font-extrabold rounded-xl shadow-md shadow-blue-200 active:scale-95 transition-all text-sm flex justify-center items-center gap-2">
+                    <i class="fa-solid fa-play"></i> LECTURE
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Motivational Easter Egg Modal -->
+    <div id="egg-modal" class="fixed inset-0 bg-blue-900/90 backdrop-blur-md hidden flex-col items-center justify-center z-50 p-6 opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-[2rem] md:rounded-[3rem] p-8 md:p-10 max-w-md w-full text-center shadow-2xl scale-0 transition-transform duration-500" id="egg-content">
+            <div class="w-16 h-16 md:w-20 md:h-20 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-5 md:mb-6 border-4 border-blue-100 shadow-inner">
+                <i class="fa-solid fa-bolt text-3xl md:text-4xl text-blue-600"></i>
+            </div>
+            <h3 class="text-xl md:text-2xl font-black text-blue-700 mb-3 md:mb-4 uppercase tracking-tighter">Forces Aligned!</h3>
+            <p class="text-sm md:text-base text-slate-600 font-medium leading-relaxed mb-6 md:mb-8 italic">"Like an electric field, your focus radiates energy and attracts success. Keep up the immense <span class="text-blue-600 font-bold">Junoon!</span>"</p>
+            <button onclick="closeEgg()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 md:py-4 rounded-xl md:rounded-2xl shadow-lg transition-colors active:scale-95 transform text-sm md:text-base">CONTINUE TEST</button>
+        </div>
+    </div>
+
+    <!-- Lecture Pop-up Modal -->
+    <div id="lecture-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm hidden flex-col items-center justify-center z-50 p-6 opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-[2rem] md:rounded-[3rem] p-8 md:p-10 max-w-md w-full text-center shadow-2xl scale-0 transition-transform duration-500" id="lecture-content">
+            <div class="w-16 h-16 md:w-20 md:h-20 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-5 md:mb-6 border-4 border-blue-100 shadow-inner">
+                <i class="fa-solid fa-graduation-cap text-3xl md:text-4xl text-blue-600"></i>
+            </div>
+            <h3 class="text-xl md:text-2xl font-black text-slate-800 mb-2 uppercase tracking-tighter">Next Step: Lecture</h3>
+            <p class="text-sm md:text-base text-slate-500 font-medium leading-relaxed mb-6 md:mb-8">You have completed the diagnostic test. Please share your score via WhatsApp to unlock the Electrostatics lecture.</p>
+            
+            <div class="space-y-3">
+                <button onclick="shareResultsWhatsApp()" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3.5 rounded-xl shadow-md transition-colors active:scale-95 flex items-center justify-center gap-2">
+                    <i class="fa-brands fa-whatsapp text-lg"></i> STEP 1: SHARE SCORE
+                </button>
+                <button onclick="window.location.href='#'" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl shadow-md transition-colors active:scale-95 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-play"></i> STEP 2: WATCH LECTURE
+                </button>
+                <button onclick="closeLectureModal()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold py-3 rounded-xl transition-colors active:scale-95 mt-2">
+                    Review Mistakes First
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const VALID_CODES = ["JUNOON-0010", "JUNOON-0020", "JUNOON-0030"];
+        document.getElementById('current-year').innerText = new Date().getFullYear();
+
+        // PMDC SLO Definitions for Chapter 8: Electrostatics
+        const SLO_DEFS = {
+            "8.1": "Coulomb's Law & Medium Effect",
+            "8.2": "Concept of Electric Field & Intensity",
+            "8.3": "Net Electric Field of Multiple Charges",
+            "8.4": "Electric Field Lines Representation",
+            "8.5": "Electric Field due to Infinite Sheet",
+            "8.6": "Electric Potential (Work Done Concept)",
+            "8.7": "Unit of Electric Potential (Volt)",
+            "8.8": "Potential Equation for Point Charge",
+            "8.9": "Capacitor Charging & Discharging"
+        };
+
+        // 27 MDCAT Physics MCQs (Exactly 3 per SLO)
+        const quizData = [
+            // SLO 8.1: Coulomb's Law
+            { id: 1, text: "Two point charges experience an electrostatic force F in a vacuum. If they are completely submerged in a dielectric medium with a relative permittivity of εr = 2, what is the new force between them?", options: ["2F", "F / 2", "F / 4", "4F"], answer: 1, slo: "8.1", exp: "The presence of a dielectric medium reduces the electrostatic force by a factor of the relative permittivity (εr). Force in medium = Force in vacuum / εr. Thus, it becomes F/2." },
+            { id: 2, text: "Coulomb's force between two stationary point charges is directly proportional to the product of their charges and inversely proportional to the square of the distance between them. This force is structurally classified as a/an:", options: ["Nuclear force", "Contact force", "Central, inverse-square law force", "Non-conservative force"], answer: 2, slo: "8.1", exp: "Coulomb's force acts along the line joining the centers of the two charges (central force) and obeys the inverse-square law." },
+            { id: 3, text: "If the distance between two point charges is doubled while simultaneously halving the magnitude of one of the charges, the new electrostatic force becomes:", options: ["1/2 of the original force", "1/4 of the original force", "1/8 of the original force", "Unchanged"], answer: 2, slo: "8.1", exp: "Force F ∝ (q1*q2)/r². Halving one charge reduces F by 1/2. Doubling the distance reduces F by 1/4. Total reduction = (1/2) * (1/4) = 1/8." },
+
+            // SLO 8.2: Concept of Electric Field & Intensity
+            { id: 4, text: "The electric field intensity (E) at a specific distance from a source point charge is rigorously defined as:", options: ["The potential energy stored per unit charge", "The force experienced per unit positive test charge", "The work done in moving a charge across the field", "The total charge divided by the area"], answer: 1, slo: "8.2", exp: "Electric field intensity (E) is mathematically defined as E = F / q₀, where F is the electrostatic force and q₀ is a small positive test charge." },
+            { id: 5, text: "Which of the following statements accurately describes the fundamental concept of an electric field?", options: ["It is an intrinsic, invisible region of space around a charge where another charge experiences an electrostatic force.", "It is the direct physical contact required between two charges to exert force.", "It only exists in a vacuum and disappears in insulating media.", "It is identical to the gravitational field but affects mass instead of charge."], answer: 0, slo: "8.2", exp: "An electric field is a force field representing the region of influence around a source charge, altering the space so other charges experience force." },
+            { id: 6, text: "The electric field intensity due to a point charge q at a distance r is E. If the distance from the charge is reduced to exactly r/3, the new electric field intensity will be:", options: ["3E", "E/3", "9E", "E/9"], answer: 2, slo: "8.2", exp: "Electric field E ∝ 1/r². If the distance is decreased by a factor of 3, the field intensity increases by a factor of 3² = 9. So, it becomes 9E." },
+
+            // SLO 8.3: Net Electric Field
+            { id: 7, text: "Two equal and opposite point charges, +q and -q, are separated by a distance d. The direction of the net electric field at the exact midpoint between them is:", options: ["Zero (fields cancel out)", "Directed from the negative charge towards the positive charge", "Directed from the positive charge towards the negative charge", "Perpendicular to the line joining the charges"], answer: 2, slo: "8.3", exp: "At the midpoint, the field due to +q points away from it (towards -q), and the field due to -q points towards it. Both vectors add up, pointing from +q to -q." },
+            { id: 8, text: "Two identical positive point charges (+Q) are placed at a distance 2r apart. What is the magnitude of the net electric field exactly midway between the two charges?", options: ["kQ / r²", "2kQ / r²", "Zero", "kQ / 4r²"], answer: 2, slo: "8.3", exp: "At the midpoint, the electric field vectors from the two identical positive charges are equal in magnitude but perfectly opposite in direction, cancelling out to zero." },
+            { id: 9, text: "A charge of +4 μC and a charge of +1 μC are placed 30 cm apart. At what distance from the +1 μC charge will the net electric field intensity be absolutely zero?", options: ["10 cm", "15 cm", "20 cm", "5 cm"], answer: 0, slo: "8.3", exp: "Let the null point be at distance x from +1 μC. The fields must be equal: k(4)/(30-x)² = k(1)/x². Solving gives 2/(30-x) = 1/x, which yields 2x = 30-x, 3x=30, x=10 cm." },
+
+            // SLO 8.4: Electric Field Lines Representation
+            { id: 10, text: "The electric field lines representing an electric dipole (two equal but opposite point charges placed close together) typically:", options: ["Form perfectly closed, continuous loops", "Originate from the positive charge and curve through space to terminate on the negative charge", "Originate from the negative charge and end at infinity", "Are perfectly straight and parallel to each other"], answer: 1, slo: "8.4", exp: "Unlike magnetic lines, electric field lines do not form closed loops. They originate on positive charges and terminate on negative charges." },
+            { id: 11, text: "For two identical positive point charges placed close to each other, the electric field lines in the region exactly between them:", options: ["Attract each other and merge", "Cross each other multiple times", "Repel and curve abruptly away from each other, leaving a null point in the center", "Form concentric circles around the midpoint"], answer: 2, slo: "8.4", exp: "Lines of force from like charges mutually repel. This lateral repulsion causes them to curve away, leaving a field-free 'null point' exactly midway." },
+            { id: 12, text: "Which of the following represents an absolute, unbreakable property of electric field lines?", options: ["They always intersect at regions of maximum intensity.", "Two electric field lines can never physically intersect each other.", "They can originate from negative charges.", "They pass freely through perfectly conducting metals."], answer: 1, slo: "8.4", exp: "If two lines intersected, the electric field at the intersection point would have two different directions simultaneously, which is physically impossible." },
+
+            // SLO 8.5: Electric Field due to Infinite Sheet
+            { id: 13, text: "The magnitude of the electric field intensity E near an infinite, uniformly charged flat non-conducting sheet with surface charge density σ is given by Gauss's Law as:", options: ["E = σ / ε₀", "E = σ / 2ε₀", "E = 2σ / ε₀", "E = kσ / r²"], answer: 1, slo: "8.5", exp: "Applying Gauss's Law with a cylindrical Gaussian surface extending through a non-conducting sheet yields E = σ / (2ε₀)." },
+            { id: 14, text: "How does the electric field intensity due to a uniformly charged infinite plane sheet vary with the perpendicular distance r from the sheet?", options: ["It is directly proportional to r.", "It is inversely proportional to r.", "It is inversely proportional to r².", "It is completely independent of the distance r."], answer: 3, slo: "8.5", exp: "The formula E = σ / (2ε₀) does not contain an 'r' term, meaning the field is uniform and constant everywhere near an infinite sheet." },
+            { id: 15, text: "If the surface charge density σ of an infinite sheet of positive charge is artificially doubled, the electric field intensity at a specific point P near the sheet will:", options: ["Quadruple", "Halve", "Double", "Remain identical"], answer: 2, slo: "8.5", exp: "Since E = σ / (2ε₀), the electric field intensity is directly proportional to the surface charge density. Doubling σ will double E." },
+
+            // SLO 8.6: Electric Potential (Work Done)
+            { id: 16, text: "The absolute electric potential at a specific point in an electric field is strictly defined as the work done in bringing:", options: ["A unit negative charge from infinity to that point", "A unit positive charge from the ground to that point", "A unit positive charge from infinity to that point against the electrostatic force", "Any point charge from the source to infinity"], answer: 2, slo: "8.6", exp: "Electric potential at a point is the work done by an external agent in bringing a unit positive test charge from infinity to that point, assuming constant velocity." },
+            { id: 17, text: "If W is the work done in moving a positive test charge q₀ from infinity to a point P in an electric field, then the electric potential V at point P is mathematically defined as:", options: ["V = W × q₀", "V = q₀ / W", "V = W / q₀", "V = W / q₀²"], answer: 2, slo: "8.6", exp: "By definition, potential is the work done per unit charge, so V = Work (W) / Charge (q₀)." },
+            { id: 18, text: "By standard physical convention, the absolute electric potential and electric potential energy of a test charge at an infinite distance from a source charge are taken to be:", options: ["Maximum", "Negative", "One", "Zero"], answer: 3, slo: "8.6", exp: "At infinity, the electrostatic force exerted by the source charge is zero. Consequently, no work is required to keep it there, setting the reference potential to zero." },
+
+            // SLO 8.7: Unit of Electric Potential
+            { id: 19, text: "The SI unit of electric potential is the Volt (V). In fundamental terms, one Volt is mathematically equivalent to:", options: ["One Coulomb per Joule", "One Joule per Coulomb", "One Newton per Coulomb", "One Joule per Second"], answer: 1, slo: "8.7", exp: "Since Potential V = W / q, the unit is Joules / Coulombs (J/C), which is named the Volt." },
+            { id: 20, text: "An electric potential of exactly 1 Volt at a specific point in space explicitly means that:", options: ["1 Newton of force is applied on a 1 Coulomb charge.", "1 Joule of work is done in bringing a 1 Coulomb positive charge from infinity to that point.", "1 Ampere of current flows through a 1 Ohm resistor.", "1 Coulomb of charge possesses 1 Watt of power."], answer: 1, slo: "8.7", exp: "A potential of 1 V = 1 J/C, meaning 1 Joule of external work is required to move a 1 Coulomb charge from infinity to that location." },
+            { id: 21, text: "Which of the following physical quantities shares the exact same SI unit (Volt) as electric potential?", options: ["Electric Field Intensity", "Capacitance", "Electromotive force (EMF)", "Electric Flux"], answer: 2, slo: "8.7", exp: "Both Electric Potential (V) and Electromotive Force (EMF) represent work done per unit charge, and both are measured in Volts (J/C)." },
+
+            // SLO 8.8: Potential Equation for Point Charge
+            { id: 22, text: "The mathematical expression for the absolute electric potential V at a distance r from an isolated point charge q in free space is:", options: ["V = k q / r²", "V = k q / r", "V = k q² / r", "V = k q / r³"], answer: 1, slo: "8.8", exp: "The potential due to a point charge is given by V = k(q/r), where k = 1 / (4πε₀). It falls off as 1/r, unlike the field which falls off as 1/r²." },
+            { id: 23, text: "How does the electric potential V due to a point charge vary with the radial distance r from the charge?", options: ["It is inversely proportional to r²", "It is directly proportional to r", "It is inversely proportional to r", "It is independent of r"], answer: 2, slo: "8.8", exp: "Since V = (1/4πε₀)(q/r), the potential is inversely proportional to the distance r (V ∝ 1/r)." },
+            { id: 24, text: "Unlike electric field intensity (which is a vector), the electric potential due to a point charge is mathematically a:", options: ["Vector quantity that is always positive", "Scalar quantity that can be positive or negative depending on the source charge", "Dimensionless constant", "Tensor quantity"], answer: 1, slo: "8.8", exp: "Electric potential is a scalar quantity derived from work (energy). A positive source charge creates positive potential, and a negative source creates negative potential." },
+
+            // SLO 8.9: Capacitor Charging & Discharging
+            { id: 25, text: "In a simple RC (Resistor-Capacitor) circuit, the 'time constant' (τ) dictates the rate of charging. It is mathematically equal to:", options: ["Resistance divided by Capacitance (R/C)", "Capacitance divided by Resistance (C/R)", "The product of Resistance and Capacitance (R × C)", "One over the product (1/RC)"], answer: 2, slo: "8.9", exp: "The time constant tau (τ) is simply the product of the circuit's resistance and capacitance (τ = RC), measured in seconds." },
+            { id: 26, text: "During the discharging of a fully charged capacitor through a resistor, the voltage across the capacitor drops to what specific percentage of its initial value after exactly one time constant (1τ)?", options: ["63.2%", "50.0%", "36.8%", "10.0%"], answer: 2, slo: "8.9", exp: "After one time constant (t = RC), the discharging equation V = V₀ e^(-t/RC) becomes V = V₀ e⁻¹, which is V = 0.368 V₀, or approximately 36.8%." },
+            { id: 27, text: "While charging a capacitor through a resistor R using a DC voltage source V₀, the maximum (steady-state) equilibrium charge Q₀ stored on the capacitor is fundamentally independent of:", options: ["The source voltage V₀", "The capacitance C", "The resistance R of the charging circuit", "The area of the capacitor plates"], answer: 2, slo: "8.9", exp: "The maximum charge Q₀ = C × V₀. The resistance R only determines HOW FAST it reaches maximum charge (via the time constant), not the final amount." }
+        ];
+
+        let userAnswers = {}; 
+        let isSubmitted = false;
+        let eggClicks = 0;
+        let finalTestScore = 0; 
+        
+        let totalTimeSeconds = quizData.length * 60; // 27 mins
+        let timerInterval;
+
+        const gateScreen = document.getElementById('gate-screen');
+        const mainApp = document.getElementById('main-app');
+        const questionsContainer = document.getElementById('questions-container');
+        const submitBtn = document.getElementById('submit-btn');
+        const scoreDisplay = document.getElementById('score-display');
+        const scoreValue = document.getElementById('score-value');
+        const errorMsg = document.getElementById('error-msg');
+        const timerDisplay = document.getElementById('timer-display');
+        const timerContainer = document.getElementById('timer-container');
+        const sloReportContainer = document.getElementById('slo-report-container');
+        const mobileActionBar = document.getElementById('mobile-action-bar');
+        const desktopActions = document.getElementById('desktop-actions');
+        const postSubmitActions = document.getElementById('post-submit-actions');
+
+        function unlockContent() {
+            const input = document.getElementById('access-code').value.trim().toUpperCase();
+            if (VALID_CODES.includes(input)) {
+                gateScreen.classList.add('hidden');
+                mainApp.classList.remove('hidden');
+                mainApp.classList.add('flex');
+                
+                mobileActionBar.classList.remove('translate-y-full');
+                
+                loadQuestions();
+                startTimer();
+            } else {
+                errorMsg.classList.remove('hidden');
+                setTimeout(() => errorMsg.classList.add('hidden'), 2000);
+            }
+        }
+
+        document.getElementById('access-code').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') unlockContent();
+        });
+
+        function init() {
+            submitBtn.addEventListener('click', () => gradeTest(false));
+            document.getElementById('mobile-submit-btn').addEventListener('click', () => gradeTest(false));
+        }
+
+        function startTimer() {
+            totalTimeSeconds = quizData.length * 60;
+            updateTimerUI();
+            
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                totalTimeSeconds--;
+                updateTimerUI();
+
+                if(totalTimeSeconds <= 60) {
+                    timerContainer.classList.add('timer-warning');
+                }
+
+                if (totalTimeSeconds <= 0) {
+                    clearInterval(timerInterval);
+                    timerContainer.classList.remove('timer-warning');
+                    timerDisplay.innerText = "00:00";
+                    gradeTest(true); 
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI() {
+            let minutes = Math.floor(totalTimeSeconds / 60);
+            let seconds = totalTimeSeconds % 60;
+            const timeString = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            timerDisplay.innerText = timeString;
+            
+            if (!isSubmitted) {
+                document.title = `(${timeString}) Electrostatics | MDCAT`;
+            }
+        }
+
+        function loadQuestions() {
+            userAnswers = {};
+            isSubmitted = false;
+            document.title = "Electrostatics Diagnostic | MDCAT 2026";
+            
+            document.getElementById('progress-container').classList.remove('hidden');
+            document.getElementById('progress-container').classList.add('flex');
+            scoreDisplay.classList.add('hidden');
+            scoreDisplay.classList.remove('md:flex');
+            
+            document.getElementById('mobile-progress-state').classList.remove('hidden');
+            document.getElementById('mobile-progress-state').classList.add('flex');
+            document.getElementById('mobile-result-state').classList.add('hidden');
+            document.getElementById('mobile-result-state').classList.remove('flex');
+            
+            sloReportContainer.classList.add('hidden');
+            submitBtn.classList.remove('hidden');
+            postSubmitActions.classList.add('hidden');
+            postSubmitActions.classList.remove('flex');
+            
+            timerContainer.classList.remove('hidden', 'timer-warning');
+            questionsContainer.innerHTML = '';
+            
+            updateProgressUI();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            quizData.forEach((q, index) => {
+                const qDiv = document.createElement('div');
+                qDiv.className = 'bg-white p-5 md:p-8 rounded-[1.25rem] md:rounded-[2rem] border border-blue-100 shadow-sm hover:shadow-md transition-shadow duration-300';
+                qDiv.id = `q-container-${q.id}`;
+                
+                let html = `
+                    <div class="flex items-start mb-4 md:mb-6">
+                        <span class="flex-shrink-0 bg-blue-100 text-blue-700 font-black w-8 h-8 md:w-10 md:h-10 rounded-full flex items-center justify-center mr-3 md:mr-4 text-xs md:text-sm border border-blue-200">${index + 1}</span>
+                        <div><h3 class="text-slate-800 font-bold text-sm md:text-xl leading-relaxed mt-1 md:mt-0 break-words">${q.text}</h3></div>
+                    </div>
+                    <div class="space-y-2.5 md:space-y-3 pl-0 md:pl-14">
+                `;
+
+                q.options.forEach((opt, optIdx) => {
+                    const optId = `q${q.id}_opt${optIdx}`;
+                    html += `
+                        <div class="relative group">
+                            <input type="radio" name="q${q.id}" id="${optId}" value="${optIdx}" class="peer sr-only" onchange="handleSelect(${q.id}, ${optIdx})">
+                            <label for="${optId}" class="fast-tap flex items-center p-3 md:p-4 border-2 border-slate-100 rounded-xl cursor-pointer hover:bg-blue-50/50 hover:border-blue-200 transition-colors duration-75 bg-white select-none">
+                                <span class="opt-letter w-7 h-7 md:w-8 md:h-8 rounded-full border-2 border-slate-200 mr-3 md:mr-4 flex items-center justify-center text-xs md:text-sm font-black text-slate-400 group-hover:border-blue-300 group-hover:text-blue-400 transition-colors duration-75 flex-shrink-0">
+                                    ${String.fromCharCode(65 + optIdx)}
+                                </span>
+                                <span class="text-slate-600 font-semibold text-sm md:text-[15px] leading-snug break-words">${opt}</span>
+                            </label>
+                        </div>
+                    `;
+                });
+                
+                html += `</div>
+                         <div id="feedback-${q.id}" class="hidden mt-5 md:mt-6 pl-0 md:pl-14 text-xs md:text-sm font-bold p-3 md:p-4 rounded-xl"></div>
+                         <div id="exp-${q.id}" class="hidden mt-2.5 md:mt-3 pl-0 md:pl-14 text-xs md:text-sm text-slate-500 font-medium leading-relaxed">
+                             <strong class="text-blue-600">Explanation:</strong> ${q.exp}
+                         </div>`;
+                
+                qDiv.innerHTML = html;
+                questionsContainer.appendChild(qDiv);
+            });
+        }
+
+        window.handleSelect = function(qId, optIdx) {
+            if (!isSubmitted) {
+                userAnswers[qId] = optIdx;
+                updateProgressUI();
+            }
+        };
+
+        function updateProgressUI() {
+            const attemptedCount = Object.keys(userAnswers).length;
+            document.getElementById('attempted-count').innerText = attemptedCount;
+            const percentage = (attemptedCount / quizData.length) * 100;
+            document.getElementById('live-progress-bar').style.width = percentage + '%';
+            document.getElementById('mobile-attempted-count').innerText = attemptedCount;
+        }
+
+        function gradeTest(isAutoSubmit) {
+            clearInterval(timerInterval); 
+            timerContainer.classList.add('hidden'); 
+            timerContainer.classList.remove('timer-warning');
+            
+            document.getElementById('progress-container').classList.add('hidden');
+            document.getElementById('progress-container').classList.remove('flex');
+            
+            document.title = "Diagnostic Results | Electrostatics";
+
+            let score = 0;
+            isSubmitted = true;
+            
+            submitBtn.classList.add('hidden');
+            postSubmitActions.classList.remove('hidden');
+            postSubmitActions.classList.add('flex');
+
+            let sloStats = {};
+            Object.keys(SLO_DEFS).forEach(key => {
+                sloStats[key] = { total: 0, correct: 0 };
+            });
+
+            quizData.forEach(q => {
+                const selected = userAnswers[q.id];
+                const correct = q.answer;
+                const inputs = document.getElementsByName(`q${q.id}`);
+                
+                if (sloStats[q.slo]) {
+                    sloStats[q.slo].total++;
+                }
+
+                inputs.forEach(input => input.disabled = true);
+                
+                const feedbackDiv = document.getElementById(`feedback-${q.id}`);
+                const expDiv = document.getElementById(`exp-${q.id}`);
+                
+                feedbackDiv.classList.remove('hidden');
+                expDiv.classList.remove('hidden');
+
+                if (selected === correct) {
+                    score++;
+                    if (sloStats[q.slo]) sloStats[q.slo].correct++;
+                    
+                    document.querySelector(`label[for="q${q.id}_opt${selected}"]`).classList.add('correct-ans');
+                    feedbackDiv.classList.add('bg-green-50', 'text-green-700', 'border', 'border-green-200');
+                    feedbackDiv.innerHTML = `<i class="fa-solid fa-circle-check mr-2 text-green-500 text-base md:text-lg"></i> Correct`;
+                } else {
+                    if (selected !== undefined) {
+                        document.querySelector(`label[for="q${q.id}_opt${selected}"]`).classList.add('wrong-ans');
+                    }
+                    document.querySelector(`label[for="q${q.id}_opt${correct}"]`).classList.add('correct-ans');
+                    feedbackDiv.classList.add('bg-red-50', 'text-red-700', 'border', 'border-red-200');
+                    
+                    let msg = "Incorrect.";
+                    if (selected === undefined) {
+                        msg = isAutoSubmit ? "Time's up! Unanswered." : "Left Blank.";
+                    }
+                    feedbackDiv.innerHTML = `<i class="fa-solid fa-circle-xmark mr-2 text-red-500 text-base md:text-lg"></i> ${msg} The correct answer is <strong>Option ${String.fromCharCode(65 + correct)}</strong>.`;
+                }
+            });
+
+            finalTestScore = score;
+
+            scoreValue.innerText = score;
+            scoreDisplay.classList.remove('hidden');
+            scoreDisplay.classList.add('md:flex');
+            
+            document.getElementById('mobile-score-value').innerText = score;
+            document.getElementById('mobile-progress-state').classList.add('hidden');
+            document.getElementById('mobile-progress-state').classList.remove('flex');
+            document.getElementById('mobile-result-state').classList.remove('hidden');
+            document.getElementById('mobile-result-state').classList.add('flex');
+            
+            generateSLOReport(sloStats);
+
+            if (score / quizData.length >= 0.8) {
+                confetti({ particleCount: 200, spread: 100, origin: { y: 0.6 }, colors: ['#2563eb', '#10b981', '#ffffff'] });
+            }
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            // Auto-show lecture modal 3 seconds after submission
+            setTimeout(proceedToLecture, 3000);
+        }
+
+        function generateSLOReport(stats) {
+            const list = document.getElementById('slo-list');
+            list.innerHTML = '';
+
+            Object.keys(stats).forEach(sloKey => {
+                const stat = stats[sloKey];
+                if(stat.total === 0) return;
+
+                const percentage = Math.round((stat.correct / stat.total) * 100);
+                
+                let badgeColor, badgeText, barColor;
+                if (percentage >= 80) {
+                    badgeColor = 'bg-green-100 text-green-700 border-green-200';
+                    badgeText = 'Strong';
+                    barColor = 'bg-green-500';
+                } else if (percentage >= 50) {
+                    badgeColor = 'bg-yellow-100 text-yellow-700 border-yellow-200';
+                    badgeText = 'Review Needed';
+                    barColor = 'bg-yellow-400';
+                } else {
+                    badgeColor = 'bg-red-100 text-red-700 border-red-200';
+                    badgeText = 'Weak Area';
+                    barColor = 'bg-red-500';
+                }
+
+                const html = `
+                    <div class="p-3 md:p-4 rounded-xl border border-slate-100 bg-slate-50">
+                        <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2 mb-2 md:mb-3">
+                            <div>
+                                <span class="text-[10px] md:text-xs font-black text-slate-400 uppercase tracking-widest mr-2">SLO ${sloKey}</span>
+                                <span class="font-bold text-sm md:text-base text-slate-700">${SLO_DEFS[sloKey]}</span>
+                            </div>
+                            <span class="px-2.5 py-1 text-[9px] md:text-[10px] font-black uppercase tracking-widest border rounded-full self-start sm:self-auto ${badgeColor}">
+                                ${badgeText}
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-3 md:gap-4">
+                            <div class="slo-bar-bg flex-grow">
+                                <div class="slo-bar-fill ${barColor}" style="width: ${percentage}%"></div>
+                            </div>
+                            <span class="font-black text-xs md:text-sm text-slate-600 min-w-[2.5rem] md:min-w-[3rem] text-right">${percentage}%</span>
+                        </div>
+                    </div>
+                `;
+                list.innerHTML += html;
+            });
+
+            sloReportContainer.classList.remove('hidden');
+        }
+
+        // WhatsApp and Proceed Features
+        function shareResultsWhatsApp() {
+            const message = `Hello Sir! I have completed the MDCAT Junoon Physics Diagnostic Test (Ch 8: Electrostatics).\n\nMy Score is: ${finalTestScore} / 27\n\nPlease grant me access to the next lecture.`;
+            const whatsappUrl = `https://wa.me/923108447871?text=${encodeURIComponent(message)}`;
+            window.open(whatsappUrl, '_blank');
+        }
+
+        function proceedToLecture() {
+            const modal = document.getElementById('lecture-modal');
+            const content = document.getElementById('lecture-content');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                content.classList.remove('scale-0');
+                content.classList.add('scale-100');
+            }, 10);
+        }
+
+        function closeLectureModal() {
+            const modal = document.getElementById('lecture-modal');
+            const content = document.getElementById('lecture-content');
+            content.classList.remove('scale-100');
+            content.classList.add('scale-0');
+            modal.classList.add('opacity-0');
+            setTimeout(() => {
+                modal.classList.remove('flex');
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        document.getElementById('header-logo').addEventListener('click', () => {
+            eggClicks++;
+            if (eggClicks === 7) {
+                confetti({ particleCount: 300, spread: 120, origin: { y: 0.6 }, colors: ['#2563eb', '#ffffff', '#60a5fa'] });
+                const modal = document.getElementById('egg-modal');
+                const content = document.getElementById('egg-content');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                setTimeout(() => {
+                    modal.classList.remove('opacity-0');
+                    content.classList.remove('scale-0');
+                    content.classList.add('scale-100');
+                }, 10);
+                eggClicks = 0;
+            }
+        });
+
+        function closeEgg() {
+            const modal = document.getElementById('egg-modal');
+            const content = document.getElementById('egg-content');
+            content.classList.remove('scale-100');
+            content.classList.add('scale-0');
+            modal.classList.add('opacity-0');
+            setTimeout(() => {
+                modal.classList.remove('flex');
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        init();
+    </script>
+</body>
+</html>
